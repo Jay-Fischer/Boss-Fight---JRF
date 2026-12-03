@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class PlayerController : MonoBehaviour
 {
-    PlayerAttack playerAttack;
+    [SerializeField] PlayerAttack playerAttack;
     public PlayerInput playerInputs;
     [SerializeField] Animator anim;
     [SerializeField] CharacterController cc;
@@ -25,6 +25,7 @@ public class PlayerController : MonoBehaviour
 
     private void Awake(){
         playerInputs = new PlayerInput();
+        playerAttack = GetComponent<PlayerAttack>();
         cc = GetComponent<CharacterController>();
         anim = GetComponentInChildren<Animator>();
         _cam = Camera.main.transform;
@@ -40,9 +41,9 @@ public class PlayerController : MonoBehaviour
 
     }
 
-    void HandleInputs(){
-        moveInput = playerInputs.Player.Move.ReadValue<Vector2>();
-
+    void HandleInputs(){        
+        if(playerAttack.isAttacking) moveInput = Vector2.zero;
+        else moveInput = playerInputs.Player.Move.ReadValue<Vector2>();
     }
 
     void HandleMovement(){

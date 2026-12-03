@@ -32,24 +32,27 @@ public class PlayerAttack : MonoBehaviour
         playerInputs = new PlayerInput();
         playerController = GetComponent<PlayerController>();
         anim = GetComponentInChildren<Animator>();
-        triggerHashes = new int[triggerHashes.Length];
-        for (int i = 0; i < triggerHashes.Length; i++){
+        triggerHashes = new int[combo.Length];
+        for (int i = 0; i < combo.Length; i++){
             triggerHashes[i] = Animator.StringToHash(combo[i].animTrigger);
         }
     }
 
     private void OnEnable()
     {
-        playerController.playerInputs.Player.Attack.performed += OnAttack;
+        playerInputs.Enable();
+        playerInputs.Player.Attack.performed += OnAttack;
     }
     private void OnDisable()
     {
-        playerController.playerInputs.Player.Attack.performed -= OnAttack;
+        playerInputs.Player.Attack.performed -= OnAttack;
+        playerInputs.Disable();
     }
 
 
     private void Update(){
-        if (isAttacking){
+        if (isAttacking)
+        {
             lockTimer -= Time.deltaTime;
             if(lockTimer <= 0){
                 anim.SetBool(AttackHash, false);
@@ -64,7 +67,7 @@ public class PlayerAttack : MonoBehaviour
         }
 
     }
-    void OnAttack(InputAction.CallbackContext ctx){
+    void OnAttack(InputAction.CallbackContext _){
         if (isAttacking) return;
         ComboStep cs = combo[step];
         float _speed = cs.animSpeed > 0 ? cs.animSpeed : 1;
@@ -75,8 +78,9 @@ public class PlayerAttack : MonoBehaviour
 
         lockTimer = (cs.clip.length / _speed) * _percent;
         windowTimer = 0;
-
-
-        step++;
+        step = (step + 1) % combo.Length;
+        //step++;
+        //if (step >= combo.Length)
+        //   step = 0;
     }
 }

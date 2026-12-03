@@ -1,0 +1,56 @@
+using System.Collections;
+using UnityEngine;
+
+public class BossHealthScript : MonoBehaviour
+{
+    Animator anim;
+    public int bossHealth = 300;
+    public int hitDamage = 10;
+
+    [Header("Skin Mesh Materials")]
+    public SkinnedMeshRenderer skin;
+    public Material baseMat;
+    public Material hitFlashMat;
+
+    [Header("Stun Timer")]
+    public float stunTimer = 0.25f;
+    [SerializeField] private float _stun;
+
+    private void Awake()
+    {
+        anim = GetComponentInChildren<Animator>();
+        skin = GetComponentInChildren<SkinnedMeshRenderer>();
+    }
+
+    private void Update()
+    {
+        if (_stun > 0) _stun -= Time.deltaTime;
+        else _stun = 0;
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (other.gameObject.tag == "SwordHitVolume" && _stun <= 0)
+        {
+            _stun = stunTimer;
+            StartCoroutine(TakeDamage());
+        } 
+    }
+
+    IEnumerator TakeDamage()
+    {
+        bossHealth -= hitDamage;
+        if (bossHealth > 0)
+        {
+            skin.material = hitFlashMat;
+            yield return new WaitForSeconds(0.1f);
+            skin.material = baseMat;
+        }
+
+        else
+        {
+            Debug.Log("BOSS IS DEAD");
+            anim.SetTrigger("Dead");
+        }
+    }
+}
