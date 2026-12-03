@@ -1336,13 +1336,17 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: db4410a116a45554d9026921736e56ea, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: db4410a116a45554d9026921736e56ea, type: 3}
       propertyPath: m_Name
       value: SwordHitVolume01
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: db4410a116a45554d9026921736e56ea, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: db4410a116a45554d9026921736e56ea, type: 3}
       propertyPath: m_TagString
