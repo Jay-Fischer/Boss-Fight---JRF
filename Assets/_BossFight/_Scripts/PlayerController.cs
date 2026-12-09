@@ -38,7 +38,6 @@ public class PlayerController : MonoBehaviour
         isGrounded = Physics.CheckSphere(groundCheck.position, 0.2f, groundLayer);
         HandleInputs();
         HandleMovement();
-
     }
 
     void HandleInputs(){        

@@ -4,6 +4,7 @@ using UnityEngine;
 public class BossHealthScript : MonoBehaviour
 {
     Animator anim;
+    public BossLogic logic;
     public int bossHealth = 300;
     public int hitDamage = 10;
 
@@ -18,6 +19,7 @@ public class BossHealthScript : MonoBehaviour
 
     private void Awake()
     {
+        logic = GetComponent<BossLogic>();
         anim = GetComponentInChildren<Animator>();
         skin = GetComponentInChildren<SkinnedMeshRenderer>();
     }
@@ -50,6 +52,7 @@ public class BossHealthScript : MonoBehaviour
         else
         {
             Debug.Log("BOSS IS DEAD");
+            logic.enabled = false;
             anim.SetTrigger("Dead");
         }
     }
