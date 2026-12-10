@@ -5,6 +5,7 @@ TagManager:
   serializedVersion: 3
   tags:
   - SwordHitVolume
+  - Ground
   layers:
   - Default
   - TransparentFX

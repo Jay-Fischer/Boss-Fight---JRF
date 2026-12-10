@@ -15,7 +15,6 @@ public class PlayerHealth : MonoBehaviour
     {
         controller = GetComponent<PlayerController>();
         attacking = GetComponent<PlayerAttack>();
-        skin = GetComponentInChildren<SkinnedMeshRenderer>();
     }
 
     private void Update()
@@ -29,22 +28,12 @@ public class PlayerHealth : MonoBehaviour
         {
             immunityTimer = immunityTime;
             health -= amount;
-            StartCoroutine(hitFlash());
 
             if (health <= 0)
             {
                 controller.enabled = false;
                 attacking.enabled = false;
             }
-        }
-    }
-
-    IEnumerator hitFlash(){
-        if (health > 0)
-        {
-            skin.material = hitFlashMat;
-            yield return new WaitForSeconds(0.1f);
-            skin.material = baseMat;
         }
     }
 }
