@@ -1,8 +1,6 @@
 using System.Collections;
-using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.AI;
-using static UnityEditor.Experimental.GraphView.GraphView;
 
 public class BossLogic : MonoBehaviour
 {
@@ -25,31 +23,34 @@ public class BossLogic : MonoBehaviour
 	[SerializeField] BossDamager damager;
 	[SerializeField] PlayerHealth playerHealth;
     [SerializeField] Transform arenaCenter;
+	[SerializeField] Transform model;
+	Rigidbody rb;
 	[SerializeField] Transform projectileSpawn;
 	[SerializeField] Rigidbody projectilePrefab;
 	[SerializeField] Animator anim;
 
 	[Header("Movement")]
     float moveSpeed = 4;
-    float turnSpeed = 80;
+    float turnSpeed = 180;
 
 	[Header("Melee")]
-	float meleeAttackDistance = 1;
+	
+	float meleeAttackDistance = 2;
     int meleeDamage = 10;
     float MeleeRecoveryTime = 1.2f;
 
 	[Header("Charge")]
     [SerializeField] float timeUntilNextCharge;
-    float chargeAttackDistance = 5;
-	float windUpTime = 0.5f;
-	float chargeDuration = 2;
-	float chargeSpeed = 8;
+    float chargeAttackDistance = 8;
+	float windUpTime = 1f;
+	float chargeDuration = 3;
+	float chargeSpeed = 14;
 	float chargeRecoveryTime = 2.5f;
 
 	[Header("Jump and Fireball Barrage")]
     [SerializeField] float timeUntilJump;
-	float jumpDuration = 1;
-    float jumpHeight = 25;
+	float jumpDuration = 4;
+    float jumpHeight = 50;
     int numberOfBarrages = 3;
     float barrageInterval = 0.8f;
     int numberOfFireballs = 7;
@@ -66,7 +67,6 @@ public class BossLogic : MonoBehaviour
 	private static readonly int windUpHash  = Animator.StringToHash("WindUp");
 	private static readonly int chargeHash  = Animator.StringToHash("Charge");
 	private static readonly int summonHash  = Animator.StringToHash("Summon");
-	private static readonly int deathHash   = Animator.StringToHash("Dead");
     private static readonly int chasingHash = Animator.StringToHash("Chasing");
 
     private void Awake()
@@ -75,6 +75,7 @@ public class BossLogic : MonoBehaviour
 		damager = GetComponentInChildren<BossDamager>();
         agent = GetComponent<NavMeshAgent>();
 		anim = GetComponentInChildren<Animator>();
+		rb = GetComponent<Rigidbody>();
 
 		damager.damage = meleeDamage;
 		damager.enabled = false;
@@ -86,15 +87,19 @@ public class BossLogic : MonoBehaviour
 
     private void Update()
     {
-		float distance = Vector3.Distance(player.transform.position, transform.position);
+        Vector3 directionToPlayer = (player.position - transform.position).normalized;
+        float dotProduct = Vector3.Dot(transform.forward, directionToPlayer);
+
+        float distance = Vector3.Distance(player.transform.position, transform.position);
 
 		if(distance <= meleeAttackDistance) inMeleeRange = true;
 		else inMeleeRange = false;
 		if(distance <= chargeAttackDistance) inChargeRange = true;
-
-        switch(state){
+        
+        switch (state){
 			case bossStates.Chase:
-				if(distance > 2){
+                facePlayer();
+                if (distance > 2){
 					agent.speed = moveSpeed;
                     anim.SetFloat(speedHash, 1);
                     agent.SetDestination(player.position);
@@ -103,23 +108,8 @@ public class BossLogic : MonoBehaviour
 					anim.SetFloat(speedHash, 0);
 					agent.speed = 0;
 				}
-                
-                facePlayer();
-				if (timeUntilJump > 0){
-					timeUntilJump -= Time.deltaTime;
-				}
-				else{
-                    Debug.Log("Attempting Jump");
-                    StartCoroutine(fireballJump());
-				}
 
-				if(timeUntilNextCharge > 0){
-					timeUntilNextCharge -= Time.deltaTime;
-				}
-				else if (timeUntilNextCharge <=0 && inChargeRange == true){
-					StartCoroutine(chargeAttack());
-				}
-				if(inMeleeRange){
+				if(dotProduct > 0.9f && inMeleeRange){
 					Debug.Log("Attempting Melee Attack...");
 					StartCoroutine(closeAttack());
 				}
@@ -136,14 +126,33 @@ public class BossLogic : MonoBehaviour
 			case bossStates.Recover:
 				break;
 		}
+        if (timeUntilJump > 0)
+        {
+            timeUntilJump -= Time.deltaTime;
+        }
+        else if (state == bossStates.Chase)
+        {
+            Debug.Log("Attempting Jump");
+            StartCoroutine(fireballJump());
+        }
+        if (timeUntilNextCharge > 0)
+        {
+            timeUntilNextCharge -= Time.deltaTime;
+        }
+        else if (timeUntilNextCharge <= 0 && inChargeRange == true && state == bossStates.Chase)
+        {
+            StartCoroutine(chargeAttack());
+        }
     }
 
 	IEnumerator closeAttack(){
 		stopChasing();
+        state = bossStates.Melee;
+        yield return new WaitForSeconds(0.5f);
 		anim.SetTrigger(meleeHash);
-		state = bossStates.Melee;
-		damager.enabled = true;
-        yield return new WaitForSeconds(1f);
+        yield return new WaitForSeconds(0.3f);
+        damager.enabled = true;
+        yield return new WaitForSeconds(0.4f);
 		damager.enabled = false;
 		StartCoroutine(recover(MeleeRecoveryTime));
 	}
@@ -153,21 +162,66 @@ public class BossLogic : MonoBehaviour
 		state = bossStates.Charge;
 		anim.SetTrigger(windUpHash);
 		yield return new WaitForSeconds(windUpTime);
+        Vector3 playerPosition = player.position;
+        Vector3 chargeDirection = (playerPosition - transform.position).normalized;
+		
+		float distance = Vector3.Distance(
+			new Vector3(playerPosition.x, 0, playerPosition.z),
+			new Vector3(transform.position.x, 0, transform.position.z));
+        float timer = chargeDuration;
+        while (distance > 2 && timer > 0)
+		{
+			distance = Vector3.Distance(
+				new Vector3(playerPosition.x, 0, playerPosition.z),
+                new Vector3(transform.position.x, 0, transform.position.z));
+            Debug.Log(distance);
+            
+			agent.Move(chargeDirection * chargeSpeed * Time.deltaTime);
+			
+			timer -= Time.deltaTime;
+			yield return new WaitForSeconds(Time.deltaTime);
+		}
+
+
+        agent.isStopped = true;
         anim.SetTrigger(chargeHash);
-        yield return new WaitForSeconds(chargeDuration);
-		timeUntilNextCharge = chargeTime;
-		StartCoroutine(recover(chargeRecoveryTime));
+        yield return new WaitForSeconds(0.2f);
+        timeUntilNextCharge = chargeTime;
+        damager.enabled = true;
+        yield return new WaitForSeconds(0.4f);
+        damager.enabled = false;
+        StartCoroutine(recover(chargeRecoveryTime));
     }
 
 	IEnumerator fireballJump(){
 		stopChasing();
-		state = bossStates.Jump;
-		yield return new WaitForSeconds(jumpDuration);
+		anim.SetFloat(speedHash, 0);
+        state = bossStates.Jump;
+		yield return new WaitForSeconds(1);
+		Vector3 targetPosition = arenaCenter.position;
+        Vector3 startPosition = rb.position;
+        float elapsedTime = 0f;
+
+        while (elapsedTime < jumpDuration)
+        {
+            yield return new WaitForFixedUpdate();
+
+            elapsedTime += Time.fixedDeltaTime;
+            float t = Mathf.Clamp01(elapsedTime / jumpDuration);
+
+            rb.MovePosition(Vector3.Lerp(startPosition, targetPosition, t));
+
+			float secondT = Mathf.PingPong(t * 2, 1f);
+			Vector3 modelJumpPos = new Vector3(0, jumpHeight, 0);
+			model.localPosition = Vector3.Lerp(Vector3.zero, modelJumpPos, secondT);
+        }
+        rb.MovePosition(targetPosition);
 
 		state = bossStates.Barrage;
+		yield return new WaitForSeconds(barrageInterval * 2);
 		for(int i = 0; i < numberOfBarrages; i ++){
             anim.SetTrigger(summonHash);
-			yield return new WaitForSeconds(0.3f);
+			yield return new WaitForSeconds(0.35f);
             spawnFireball();
             Debug.Log("Fireball!");
             yield return new WaitForSeconds(barrageInterval);
@@ -177,7 +231,8 @@ public class BossLogic : MonoBehaviour
     }
 
 	IEnumerator recover(float recovery){
-		state = bossStates.Recover;
+        Debug.Log("Recovering for " + recovery + " seconds");
+        state = bossStates.Recover;
 		yield return new WaitForSeconds(recovery);
 		anim.SetBool(chasingHash, true);
 		state = bossStates.Chase;
@@ -217,43 +272,3 @@ public class BossLogic : MonoBehaviour
 		transform.rotation = Quaternion.RotateTowards(transform.rotation, lookRotation, turnSpeed * Time.deltaTime);
     }
 }
-
-/*
-**** You want to require ai navigation here ***
-public class (** Name of Script**): MonoBehaviour
-{
-	
-	***UPDATE FUNCTION***
-	{
-		Call the FACE PLAYER FUNCTION when the CHASE States
-		Call on the various coroutines here
-	}
-	
-	***CLOSE MELEE ATTACK COROUTINE***
-	{
-		Set the Melee state here and call the attack
-		Switch back to CHASE state.
-	}
-	
-	***CHARGING ATTACK COROUTINE***
-	{
-		Use a WHILE Loop to Set up the Anticipation Animation and timing variables
-		Use a WHILE Loop to travel to the player
-	}
-	
-	*** JUMP and FIREBALL ATTACK COROUTINE***
-	{
-		Use a while loop to jump to the center with the Jump Duration and Jump Height variables
-		Then use a FOR LOOP to fire the projectiles
-	}
-	
-	***SPAWNING FIREBALL FUNCTION***
-	{
-		This is similar to the spread attack in the TWIN-STICK Assignment
-	}
-	
-	***FACE PLAYER FUNCTION***
-	{
-		This is similar to the Enemy Hurt attack in the 3D Platformer Assignment
-	}
-}*/

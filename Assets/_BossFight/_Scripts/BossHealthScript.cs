@@ -6,6 +6,7 @@ public class BossHealthScript : MonoBehaviour
     Animator anim;
     public BossLogic logic;
     public int bossHealth = 300;
+    bool dead;
     public int hitDamage = 10;
 
     [Header("Skin Mesh Materials")]
@@ -49,8 +50,9 @@ public class BossHealthScript : MonoBehaviour
             skin.material = baseMat;
         }
 
-        else
+        else if (!dead)
         {
+            dead = true;
             Debug.Log("BOSS IS DEAD");
             logic.enabled = false;
             anim.SetTrigger("Dead");
