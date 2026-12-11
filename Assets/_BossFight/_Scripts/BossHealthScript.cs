@@ -1,8 +1,10 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.Events;
 
 public class BossHealthScript : MonoBehaviour
 {
+    public UnityEvent<float> restart;
     Animator anim;
     public BossLogic logic;
     public int bossHealth = 300;
@@ -56,6 +58,7 @@ public class BossHealthScript : MonoBehaviour
             Debug.Log("BOSS IS DEAD");
             logic.enabled = false;
             anim.SetTrigger("Dead");
+            restart?.Invoke(5);
         }
     }
 }

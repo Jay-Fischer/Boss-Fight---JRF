@@ -77,7 +77,7 @@ public class BossLogic : MonoBehaviour
 		anim = GetComponentInChildren<Animator>();
 		rb = GetComponent<Rigidbody>();
 
-		damager.damage = meleeDamage;
+		damager.damage = 0;
 		damager.enabled = false;
 		agent.speed = moveSpeed;
 		agent.angularSpeed = turnSpeed;
@@ -110,7 +110,6 @@ public class BossLogic : MonoBehaviour
 				}
 
 				if(dotProduct > 0.9f && inMeleeRange){
-					Debug.Log("Attempting Melee Attack...");
 					StartCoroutine(closeAttack());
 				}
 				break;
@@ -132,7 +131,6 @@ public class BossLogic : MonoBehaviour
         }
         else if (state == bossStates.Chase)
         {
-            Debug.Log("Attempting Jump");
             StartCoroutine(fireballJump());
         }
         if (timeUntilNextCharge > 0)
@@ -151,9 +149,11 @@ public class BossLogic : MonoBehaviour
         yield return new WaitForSeconds(0.5f);
 		anim.SetTrigger(meleeHash);
         yield return new WaitForSeconds(0.3f);
+		damager.damage = meleeDamage;
         damager.enabled = true;
         yield return new WaitForSeconds(0.4f);
-		damager.enabled = false;
+		damager.damage = 0;
+        damager.enabled = false;
 		StartCoroutine(recover(MeleeRecoveryTime));
 	}
 
@@ -169,12 +169,11 @@ public class BossLogic : MonoBehaviour
 			new Vector3(playerPosition.x, 0, playerPosition.z),
 			new Vector3(transform.position.x, 0, transform.position.z));
         float timer = chargeDuration;
-        while (distance > 2 && timer > 0)
+        while (distance > 1 && timer > 0)
 		{
 			distance = Vector3.Distance(
 				new Vector3(playerPosition.x, 0, playerPosition.z),
                 new Vector3(transform.position.x, 0, transform.position.z));
-            Debug.Log(distance);
             
 			agent.Move(chargeDirection * chargeSpeed * Time.deltaTime);
 			
@@ -182,13 +181,13 @@ public class BossLogic : MonoBehaviour
 			yield return new WaitForSeconds(Time.deltaTime);
 		}
 
-
         agent.isStopped = true;
         anim.SetTrigger(chargeHash);
-        yield return new WaitForSeconds(0.2f);
         timeUntilNextCharge = chargeTime;
+		damager.damage = meleeDamage;
         damager.enabled = true;
         yield return new WaitForSeconds(0.4f);
+		damager.damage = 0;
         damager.enabled = false;
         StartCoroutine(recover(chargeRecoveryTime));
     }
@@ -223,7 +222,6 @@ public class BossLogic : MonoBehaviour
             anim.SetTrigger(summonHash);
 			yield return new WaitForSeconds(0.35f);
             spawnFireball();
-            Debug.Log("Fireball!");
             yield return new WaitForSeconds(barrageInterval);
 		}
 		timeUntilJump = barrageTime;

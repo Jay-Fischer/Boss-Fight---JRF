@@ -1,18 +1,20 @@
 using System.Collections;
+using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 
 public class PlayerHealth : MonoBehaviour
 {
+    public TMP_Text healthText;
+    public UnityEvent<float> restart;
     public PlayerAttack attacking;
     public PlayerController controller;
     public int health = 100;
-    public SkinnedMeshRenderer skin;
-    public Material baseMat;
-    public Material hitFlashMat;
     float immunityTime = 0.5f;
     private float immunityTimer;
     private void Awake()
     {
+        healthText.text = ("HEALTH: " + health).ToString();
         controller = GetComponent<PlayerController>();
         attacking = GetComponent<PlayerAttack>();
     }
@@ -28,11 +30,13 @@ public class PlayerHealth : MonoBehaviour
         {
             immunityTimer = immunityTime;
             health -= amount;
+            healthText.text = ("HEALTH: " + health).ToString();
 
             if (health <= 0)
             {
                 controller.enabled = false;
                 attacking.enabled = false;
+                restart?.Invoke(1);
             }
         }
     }
